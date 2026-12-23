@@ -1195,6 +1195,24 @@ test('buildFederationSchema thrown an error on duplicated directive that with di
   }
 })
 
+test('buildFederationSchema ignores different definitions of a federation directive in isGateway mode', async t => {
+  const schema = `
+    directive @key(fields: _FieldSet!) on OBJECT | INTERFACE
+
+    directive @key(fields: String!) on OBJECT
+
+    extend type Query {
+      topPosts: [Post]
+    }
+
+    type Post @key(fields: "id") {
+      id: ID!
+    }
+  `
+
+  t.assert.doesNotThrow(() => buildFederationSchema(schema, { isGateway: true }))
+})
+
 test('buildFederationSchema with extension directive', async t => {
   const schema = `
     type Post @key(fields: "id") @extends {
