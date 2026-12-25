@@ -1213,6 +1213,35 @@ test('buildFederationSchema ignores different definitions of a federation direct
   t.assert.doesNotThrow(() => buildFederationSchema(schema, { isGateway: true }))
 })
 
+test('buildFederationSchema throws when @requires conflicts with the built-in definition in isGateway mode', async t => {
+  const schema = `
+    directive @requires(fields: String!) on FIELD_DEFINITION
+
+    extend type Query {
+      hello: String
+    }
+  `
+
+  t.assert.throws(() => buildFederationSchema(schema, { isGateway: true }), {
+    code: 'MER_ERR_GQL_FEDERATION_DUPLICATE_DIRECTIVE',
+    message: 'Directive with a different definition but the same name "requires" already exists in the gateway schema'
+  })
+})
+
+test('buildFederationSchema ignores different definitions of a specified directive in isGateway mode', async t => {
+  const schema = `
+    directive @deprecated(reason: String) on FIELD_DEFINITION
+
+    directive @deprecated(why: String) on FIELD_DEFINITION
+
+    extend type Query {
+      hello: String
+    }
+  `
+
+  t.assert.doesNotThrow(() => buildFederationSchema(schema, { isGateway: true }))
+})
+
 test('buildFederationSchema with extension directive', async t => {
   const schema = `
     type Post @key(fields: "id") @extends {
